@@ -1,0 +1,9 @@
+node_modules
+.next
+src/generated
+var
+backups
+coverage
+playwright-report
+test-results
+package-lock.json

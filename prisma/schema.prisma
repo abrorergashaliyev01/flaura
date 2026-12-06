@@ -1,0 +1,336 @@
+// Prisma schema for the multi-tenant flower shop SaaS.
+// Conventions: camelCase fields mapped to snake_case columns/tables.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SystemRole {
+  SUPERADMIN
+  NONE
+
+  @@map("system_role")
+}
+
+enum PreferredLocale {
+  UZ_LATN @map("uz-Latn")
+  UZ_CYRL @map("uz-Cyrl")
+
+  @@map("preferred_locale")
+}
+
+enum ShopStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("shop_status")
+}
+
+enum MemberRole {
+  SHOP_OWNER
+
+  @@map("member_role")
+}
+
+enum SellUnit {
+  BUKET
+  DONA
+
+  @@map("sell_unit")
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  TELEGRAM
+
+  @@map("social_platform")
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+
+  @@map("outbox_status")
+}
+
+enum CleanupStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+
+  @@map("cleanup_status")
+}
+
+model User {
+  id                  String          @id @default(uuid()) @db.Uuid
+  fullName            String          @map("full_name") @db.VarChar(160)
+  phoneE164           String          @unique @map("phone_e164") @db.VarChar(20)
+  passwordHash        String          @map("password_hash") @db.Text
+  systemRole          SystemRole      @default(NONE) @map("system_role")
+  isActive            Boolean         @default(true) @map("is_active")
+  failedLoginAttempts Int             @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?       @map("locked_until") @db.Timestamptz(3)
+  preferredLocale     PreferredLocale @default(UZ_LATN) @map("preferred_locale")
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions           Session[]
+  memberships        ShopMember[]         @relation("MemberUser")
+  createdMembers     ShopMember[]         @relation("MemberCreatedBy")
+  telegramConnection TelegramConnection?
+  telegramLinkTokens TelegramLinkToken[]
+  outboxItems        NotificationOutbox[]
+  auditLogs          AuditLog[]
+
+  @@index([systemRole, isActive])
+  @@map("users")
+}
+
+model Shop {
+  id         String     @id @default(uuid()) @db.Uuid
+  name       String     @db.VarChar(160)
+  slug       String     @unique @db.VarChar(63)
+  address    String     @db.Text
+  orderPhone String     @map("order_phone") @db.VarChar(20)
+  status     ShopStatus @default(ACTIVE)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt DateTime?  @map("archived_at") @db.Timestamptz(3)
+
+  aliases     ShopSlugAlias[]
+  members     ShopMember[]
+  products    Product[]
+  socialLinks SocialLink[]
+  orders      Order[]
+  auditLogs   AuditLog[]
+
+  @@index([status, createdAt])
+  @@map("shops")
+}
+
+model ShopSlugAlias {
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  slug      String   @unique @db.VarChar(63)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+  @@map("shop_slug_aliases")
+}
+
+model ShopMember {
+  id              String     @id @default(uuid()) @db.Uuid
+  shopId          String     @map("shop_id") @db.Uuid
+  userId          String     @map("user_id") @db.Uuid
+  role            MemberRole @default(SHOP_OWNER)
+  isActive        Boolean    @default(true) @map("is_active")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdByUserId String?    @map("created_by_user_id") @db.Uuid
+
+  shop      Shop  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user      User  @relation("MemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("MemberCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([shopId, userId])
+  @@index([userId, isActive])
+  @@index([shopId, isActive])
+  @@map("shop_members")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash") @db.VarChar(64)
+  csrfToken  String   @map("csrf_token") @db.VarChar(64)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  shopId      String   @map("shop_id") @db.Uuid
+  name        String   @db.VarChar(160)
+  description String?  @db.VarChar(600)
+  sellUnit    SellUnit @map("sell_unit")
+  flowerCount Int      @map("flower_count")
+  priceUzs    BigInt   @map("price_uzs") @db.BigInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  shop       Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  images     ProductImage[]
+  orderItems OrderItem[]
+
+  @@index([shopId, createdAt])
+  @@index([shopId, name])
+  @@index([shopId, priceUzs])
+  @@map("products")
+}
+
+model ProductImage {
+  id            String   @id @default(uuid()) @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  storageKey    String   @unique @map("storage_key") @db.Text
+  sortOrder     Int      @map("sort_order") @db.SmallInt
+  mimeType      String   @map("mime_type") @db.VarChar(64)
+  fileSizeBytes Int      @map("file_size_bytes")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, sortOrder])
+  @@map("product_images")
+}
+
+model SocialLink {
+  id        String         @id @default(uuid()) @db.Uuid
+  shopId    String         @map("shop_id") @db.Uuid
+  platform  SocialPlatform
+  url       String         @db.Text
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, platform])
+  @@map("social_links")
+}
+
+model TelegramConnection {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @map("user_id") @db.Uuid
+  telegramUserId BigInt   @unique @map("telegram_user_id") @db.BigInt
+  telegramChatId BigInt   @unique @map("telegram_chat_id") @db.BigInt
+  linkedAt       DateTime @default(now()) @map("linked_at") @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_connections")
+}
+
+model TelegramLinkToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("telegram_link_tokens")
+}
+
+model Order {
+  id             String   @id @default(uuid()) @db.Uuid
+  shopId         String   @map("shop_id") @db.Uuid
+  orderNumber    Int      @map("order_number")
+  customerName   String   @map("customer_name") @db.VarChar(160)
+  customerPhone  String   @map("customer_phone") @db.VarChar(20)
+  totalUzs       BigInt   @map("total_uzs") @db.BigInt
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(64)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  shop   Shop                 @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  items  OrderItem[]
+  outbox NotificationOutbox[]
+
+  @@unique([shopId, idempotencyKey])
+  @@unique([shopId, orderNumber])
+  @@index([shopId, createdAt, id])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                  String   @id @default(uuid()) @db.Uuid
+  orderId             String   @map("order_id") @db.Uuid
+  productId           String?  @map("product_id") @db.Uuid
+  productNameSnapshot String   @map("product_name_snapshot") @db.VarChar(160)
+  sellUnitSnapshot    SellUnit @map("sell_unit_snapshot")
+  flowerCountSnapshot Int      @map("flower_count_snapshot")
+  unitPriceUzs        BigInt   @map("unit_price_uzs") @db.BigInt
+  quantity            Int
+  lineTotalUzs        BigInt   @map("line_total_uzs") @db.BigInt
+  sortOrder           Int      @default(0) @map("sort_order") @db.SmallInt
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model NotificationOutbox {
+  id             String       @id @default(uuid()) @db.Uuid
+  orderId        String       @map("order_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  telegramChatId BigInt       @map("telegram_chat_id") @db.BigInt
+  status         OutboxStatus @default(PENDING)
+  attemptCount   Int          @default(0) @map("attempt_count")
+  nextAttemptAt  DateTime?    @map("next_attempt_at") @db.Timestamptz(3)
+  lastErrorCode  String?      @map("last_error_code") @db.VarChar(64)
+  sentAt         DateTime?    @map("sent_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, userId])
+  @@index([status, nextAttemptAt])
+  @@map("notification_outbox")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  shopId      String?  @map("shop_id") @db.Uuid
+  action      String   @db.VarChar(64)
+  entityType  String   @map("entity_type") @db.VarChar(64)
+  entityId    String   @map("entity_id") @db.VarChar(64)
+  metadata    Json?
+  requestId   String?  @map("request_id") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  shop  Shop? @relation(fields: [shopId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model MediaCleanupQueue {
+  id            String        @id @default(uuid()) @db.Uuid
+  storageKey    String        @unique @map("storage_key") @db.Text
+  status        CleanupStatus @default(PENDING)
+  attemptCount  Int           @default(0) @map("attempt_count")
+  lastErrorCode String?       @map("last_error_code") @db.VarChar(64)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("media_cleanup_queue")
+}

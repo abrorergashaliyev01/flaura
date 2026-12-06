@@ -1,0 +1,9 @@
+# TLS override: swap the HTTP-only template for the HTTPS one.
+#   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+services:
+  nginx:
+    volumes:
+      - ./deploy/nginx/https.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/nginx/snippets:/etc/nginx/snippets:ro
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot

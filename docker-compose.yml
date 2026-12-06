@@ -1,0 +1,139 @@
+# ---------------------------------------------------------------------------
+# Production topology:
+#   nginx (80/443) -> app (Next.js) -> db (PostgreSQL)
+#   worker        -> db (outbox, media cleanup)
+#   migrate       -> one-shot schema migration before app/worker start
+#
+# Copy `.env.example` to `.env`, fill the values and run:
+#   docker compose build
+#   docker compose up -d
+# TLS: see docs/DEPLOYMENT.md (compose -f docker-compose.yml -f docker-compose.tls.yml).
+# ---------------------------------------------------------------------------
+name: flaura
+
+x-database-url: &database-url "postgresql://${POSTGRES_USER:-gulmarket}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-gulmarket}?schema=public"
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app-common: &app-common
+  env_file:
+    - .env
+  environment: &app-environment
+    NODE_ENV: production
+    DATABASE_URL: *database-url
+    BASE_DOMAIN: ${BASE_DOMAIN:?Set BASE_DOMAIN in .env}
+    PUBLIC_SCHEME: ${PUBLIC_SCHEME:-https}
+    LOCAL_STORAGE_DIR: /app/var/uploads
+  logging: *default-logging
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gulmarket}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-gulmarket}
+      # Keep the database private: no `ports` mapping on purpose.
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    <<: *app-common
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    <<: *app-common
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "3000"
+    volumes:
+      - uploads:/app/var/uploads
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    command: ["npx", "tsx", "src/worker.ts"]
+    <<: *app-common
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - uploads:/app/var/uploads
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN:?Set BASE_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/nginx/snippets:/etc/nginx/snippets:ro
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *default-logging
+
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["tls"]
+    volumes:
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    entrypoint:
+      - /bin/sh
+      - -c
+      - "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done;"
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads:
+  certbot-conf:
+  certbot-www:

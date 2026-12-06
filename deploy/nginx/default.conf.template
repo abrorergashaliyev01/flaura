@@ -1,0 +1,43 @@
+# HTTP-only entrypoint. Use this behind an external TLS terminator, or switch to
+# https.conf.template after obtaining certificates (see docs/DEPLOYMENT.md).
+#
+# `${BASE_DOMAIN}` is substituted by the nginx image's envsubst entrypoint.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ""      close;
+}
+
+upstream gul_app {
+    server app:3000;
+    keepalive 32;
+}
+
+gzip on;
+gzip_comp_level 5;
+gzip_min_length 512;
+gzip_vary on;
+gzip_types
+    text/plain
+    text/css
+    text/javascript
+    application/javascript
+    application/json
+    application/manifest+json
+    image/svg+xml;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${BASE_DOMAIN} *.${BASE_DOMAIN};
+
+    # Let's Encrypt HTTP-01 challenges.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        proxy_pass http://gul_app;
+        include /etc/nginx/snippets/proxy.conf;
+    }
+}

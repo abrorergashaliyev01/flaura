@@ -1,0 +1,17 @@
+node_modules
+.next
+.env
+.env.local
+.env.*.local
+var/
+backups/
+tests/e2e/.fixtures/
+coverage
+playwright-report
+test-results
+blob-report
+*.log
+.DS_Store
+src/generated
+tsconfig.tsbuildinfo
+next-env.d.ts
