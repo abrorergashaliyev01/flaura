@@ -120,4 +120,19 @@ test.describe("authentication and role separation", () => {
     const response = await page.goto(`${PLATFORM}/dashboard/products`);
     expect(response?.status()).toBe(404);
   });
+
+  test("logs out to the login page and can sign back in", async ({ page }) => {
+    await loginOwner(page);
+    await expect(page).toHaveURL(`${shopOrigin(OWNER.slug)}/dashboard/products`);
+
+    await page.getByRole("button", { name: "Chiqish" }).click();
+    await expect(page).toHaveURL(`${shopOrigin(OWNER.slug)}/login`);
+    await expect(page.locator("#phone")).toBeVisible();
+    await expect(page.getByText("Sahifa topilmadi")).toHaveCount(0);
+
+    await page.locator("#phone").fill(OWNER.phone);
+    await page.locator("#password").fill(OWNER.password);
+    await page.getByRole("button", { name: /Kirish/ }).click();
+    await expect(page).toHaveURL(`${shopOrigin(OWNER.slug)}/dashboard/products`);
+  });
 });

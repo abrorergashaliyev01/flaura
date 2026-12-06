@@ -14,7 +14,7 @@ test.describe("platform shop administration", () => {
     const shopName = `E2E Gul Uyi ${unique}`;
     const slug = `e2e-gul-${unique}`;
     const ownerPhone = uniquePhone();
-    const ownerPassword = "E2eNewOwner123!";
+    const ownerPassword = "E2e6ok";
     const ownerName = "E2E Egasi";
     const address = "Toshkent, Yunusobod tumani, 7-mavze";
 

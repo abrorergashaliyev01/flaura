@@ -34,7 +34,7 @@ async function main() {
     return;
   }
   if (!validatePasswordStrength(password)) {
-    console.error("SUPERADMIN_BOOTSTRAP_PASSWORD must be between 10 and 128 characters.");
+    console.error("SUPERADMIN_BOOTSTRAP_PASSWORD must be between 6 and 128 characters.");
     process.exitCode = 1;
     return;
   }

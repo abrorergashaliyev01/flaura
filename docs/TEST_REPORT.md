@@ -16,7 +16,7 @@ Prisma 7.10.1.
 | Types                     | `npm run typecheck`    | Pass — no `tsc` errors                  |
 | Unit/integration/security | `npm test`             | Pass — 19 files, **134/134 tests**      |
 | Production build          | `npm run build`        | Pass — standalone output generated      |
-| Browser E2E               | `npm run test:e2e`     | Pass — **23/23 tests** (43.6 s)         |
+| Browser E2E               | `npm run test:e2e`     | Pass — **24/24 tests** (43.0 s)         |
 | Runtime dependency audit  | `npm audit --omit=dev` | **0 vulnerabilities**                   |
 | Full dependency audit     | `npm audit`            | 7 moderate, dev-only (ESLint toolchain) |
 
@@ -25,7 +25,7 @@ Prisma 7.10.1.
 ```
 Test Files  19 passed (19)
 Tests       134 passed (134)
-Duration    13.88s
+Duration    12.20s
 ```
 
 Suites:
@@ -48,8 +48,8 @@ Integration tests run sequentially against a dedicated database
 ## Playwright
 
 ```
-Running 23 tests using 1 worker
-23 passed (43.6s)
+Running 24 tests using 1 worker
+24 passed (43.0s)
 ```
 
 | #   | Scenario                                                               | Spec               |

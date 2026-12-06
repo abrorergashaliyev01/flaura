@@ -72,7 +72,8 @@ describe("authorization matrix", () => {
 
 describe("password and CSRF controls", () => {
   it("enforces the password length policy", () => {
-    expect(validatePasswordStrength("short")).toBe(false);
+    expect(validatePasswordStrength("12345")).toBe(false);
+    expect(validatePasswordStrength("123456")).toBe(true);
     expect(validatePasswordStrength("1234567890")).toBe(true);
     expect(validatePasswordStrength("x".repeat(129))).toBe(false);
   });

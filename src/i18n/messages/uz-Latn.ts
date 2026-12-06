@@ -56,7 +56,7 @@ export const uzLatn = {
 
   "validation.required": "Bu maydon to'ldirilishi shart.",
   "validation.invalidPhone": "Telefon raqamini to'g'ri kiriting (+998 XX XXX XX XX).",
-  "validation.passwordLength": "Parol kamida 10 belgidan iborat bo'lishi kerak.",
+  "validation.passwordLength": "Parol kamida 6 belgidan iborat bo'lishi kerak.",
   "validation.nameLength": "Ism kamida 2 ta belgidan iborat bo'lishi kerak.",
   "validation.priceInvalid": "Narx musbat butun son bo'lishi kerak.",
   "validation.descriptionMax": "Izoh 600 belgidan oshmasligi kerak.",
@@ -156,7 +156,7 @@ export const uzLatn = {
   "admin.shop.ownerPhone": "Egasining login telefoni",
   "admin.shop.ownerPassword": "Dastlabki parol",
   "admin.shop.ownerPasswordHint":
-    "Kamida 10 belgi. Mavjud foydalanuvchi uchun parol o'zgartirilmaydi.",
+    "Kamida 6 belgi. Mavjud foydalanuvchi uchun parol o'zgartirilmaydi.",
   "admin.shop.extraOwners": "Qo'shimcha egalar",
   "admin.shop.addOwner": "Ega qo'shish",
   "admin.shop.removeOwner": "A'zolikni bekor qilish",
@@ -165,7 +165,7 @@ export const uzLatn = {
   "admin.shop.owners": "Do'kon egalari",
   "admin.shop.ownersEmpty": "Hozircha egalar yo'q.",
   "admin.shop.resetPassword": "Parolni yangilash",
-  "admin.shop.resetPasswordHint": "Yangi parol kiriting: kamida 10 belgi.",
+  "admin.shop.resetPasswordHint": "Yangi parol kiriting: kamida 6 belgi.",
   "admin.shop.passwordResetDone":
     "Parol yangilandi va barcha eski sessiyalar bekor qilindi.",
   "admin.shop.archive": "Do'konni arxivlash",

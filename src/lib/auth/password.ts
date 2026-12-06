@@ -16,7 +16,7 @@ const ARGON_OPTIONS = {
 } as const;
 
 export function validatePasswordStrength(password: string): boolean {
-  return password.length >= 10 && password.length <= 128;
+  return password.length >= 6 && password.length <= 128;
 }
 
 export async function hashPassword(password: string): Promise<string> {

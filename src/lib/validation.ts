@@ -16,7 +16,7 @@ export const phoneField = z
 
 export const passwordField = z
   .string()
-  .min(10, "validation.passwordLength")
+  .min(6, "validation.passwordLength")
   .max(128, "validation.passwordLength");
 
 export const fullNameField = z

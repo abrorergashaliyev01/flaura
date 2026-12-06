@@ -61,7 +61,7 @@ export const uzCyrl: Record<MessageKey, string> = {
 
   "validation.required": "Бу майдон тўлдирилиши шарт.",
   "validation.invalidPhone": "Телефон рақамини тўғри киритинг (+998 XX XXX XX XX).",
-  "validation.passwordLength": "Парол камида 10 белгидан иборат бўлиши керак.",
+  "validation.passwordLength": "Парол камида 6 белгидан иборат бўлиши керак.",
   "validation.nameLength": "Исм камида 2 та белгидан иборат бўлиши керак.",
   "validation.priceInvalid": "Нарх мусбат бутун сон бўлиши керак.",
   "validation.descriptionMax": "Изоҳ 600 белгидан ошмаслиги керак.",
@@ -160,7 +160,7 @@ export const uzCyrl: Record<MessageKey, string> = {
   "admin.shop.ownerPhone": "Эгасининг логин телефони",
   "admin.shop.ownerPassword": "Дастлабки парол",
   "admin.shop.ownerPasswordHint":
-    "Камида 10 белги. Мавжуд фойдаланувчи учун парол ўзгартирилмайди.",
+    "Камида 6 белги. Мавжуд фойдаланувчи учун парол ўзгартирилмайди.",
   "admin.shop.extraOwners": "Қўшимча эгалар",
   "admin.shop.addOwner": "Эга қўшиш",
   "admin.shop.removeOwner": "Аъзоликни бекор қилиш",
@@ -169,7 +169,7 @@ export const uzCyrl: Record<MessageKey, string> = {
   "admin.shop.owners": "Дўкон эгалари",
   "admin.shop.ownersEmpty": "Ҳозирча эгалар йўқ.",
   "admin.shop.resetPassword": "Паролни янгилаш",
-  "admin.shop.resetPasswordHint": "Янги парол киритинг: камида 10 белги.",
+  "admin.shop.resetPasswordHint": "Янги парол киритинг: камида 6 белги.",
   "admin.shop.passwordResetDone":
     "Парол янгиланди ва барча эски сессиялар бекор қилинди.",
   "admin.shop.archive": "Дўконни архивлаш",

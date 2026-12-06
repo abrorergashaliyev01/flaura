@@ -102,6 +102,12 @@ describe("shop and social schemas", () => {
       owners: [{ phone: "+998901112233", fullName: "Ali", password: "TestPassword123!" }],
     };
     expect(shopCreateSchema.safeParse(base).success).toBe(true);
+    expect(
+      shopCreateSchema.safeParse({
+        ...base,
+        owners: [{ phone: "+998901112233", fullName: "Ali", password: "Abc123" }],
+      }).success,
+    ).toBe(true);
     expect(shopCreateSchema.safeParse({ ...base, owners: [] }).success).toBe(false);
     expect(shopCreateSchema.safeParse({ ...base, slug: "admin" }).success).toBe(false);
     expect(shopCreateSchema.safeParse({ ...base, slug: "valid-slug" }).success).toBe(
